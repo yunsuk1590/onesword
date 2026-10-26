@@ -3,7 +3,8 @@
 // 상대가 보낸 데이터는 그대로 믿지 않는다. 형식이 틀리거나 규칙을 어긴 값(치트 빌드 등)은 버린다.
 //
 // 로비 메시지
-//   hello  { t, v, name, build }   접속 직후 서로 교환 (버전, 빌드 이름, 스탯 칸)
+//   hello  { t, v, name, build, color }   접속 직후 서로 교환 (버전, 빌드 이름, 스탯 칸, 몸 색)
+//                                         color는 나중에 추가 — 없거나 틀리면 기본 상대 색으로 보여준다
 //   ready  { t }                    준비 완료
 //   begin  { t }                    (호스트 → 게스트) 경기 시작
 //   bye    { t }                    나가기
@@ -17,6 +18,7 @@ import { CONFIG } from '../config.js';
 import { STATE } from '../core/stateMachine.js';
 import { OUTCOME } from '../core/combat.js';
 import { validateBuild, STAT_KEYS } from '../core/stats.js';
+import { isValidColor } from '../core/color.js';
 
 const STATES = new Set(Object.values(STATE));
 const OUTCOMES = new Set([OUTCOME.PARRIED, OUTCOME.GUARDED, OUTCOME.HIT]);
@@ -26,11 +28,13 @@ const num = (v) => typeof v === 'number' && Number.isFinite(v);
 const round2 = (v) => Math.round(v * 100) / 100;
 
 // ── 로비 ──
-export function makeHello({ name, build }, config = CONFIG) {
-  return { t: 'hello', v: config.online.protocolVersion, name, build: pickBuild(build) };
+export function makeHello({ name, build, color }, config = CONFIG) {
+  const msg = { t: 'hello', v: config.online.protocolVersion, name, build: pickBuild(build) };
+  if (isValidColor(color)) msg.color = color;
+  return msg;
 }
 
-/** @returns {{ ok: true, name: string, build: Object } | { ok: false, error: string }} */
+/** @returns {{ ok: true, name: string, build: Object, color: number | null } | { ok: false, error: string }} */
 export function parseHello(msg, config = CONFIG) {
   if (msg?.t !== 'hello') return { ok: false, error: '잘못된 접속 정보' };
   if (msg.v !== config.online.protocolVersion) {
@@ -39,7 +43,7 @@ export function parseHello(msg, config = CONFIG) {
   const build = pickBuild(msg.build ?? {});
   if (validateBuild(build).length) return { ok: false, error: '상대 빌드가 규칙에 맞지 않습니다' };
   const name = typeof msg.name === 'string' && msg.name.trim() ? msg.name.trim().slice(0, MAX_NAME) : '상대';
-  return { ok: true, name, build };
+  return { ok: true, name, build, color: isValidColor(msg.color) ? msg.color : null };
 }
 
 function pickBuild(build) {

@@ -20,9 +20,9 @@ export class Lobby {
   /**
    * @param {{
    *   net: { hostRoom: Function, joinRoom: Function },
-   *   getMyInfo: () => { name: string, build: Object },
+   *   getMyInfo: () => { name: string, build: Object, color?: number },
    *   onChange?: (state) => void,
-   *   onBegin?: (role: 'host'|'guest', remote: { name: string, build: Object }) => void,
+   *   onBegin?: (role: 'host'|'guest', remote: { name: string, build: Object, color: number | null }) => void,
    * }} options
    */
   constructor({ net, getMyInfo, onChange, onBegin }) {
@@ -120,7 +120,7 @@ export class Lobby {
           this.#fail(r.error);
           return;
         }
-        this.#set({ status: 'connected', remote: { name: r.name, build: r.build } });
+        this.#set({ status: 'connected', remote: { name: r.name, build: r.build, color: r.color } });
         break;
       }
       case 'ready':

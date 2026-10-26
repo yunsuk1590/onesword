@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { BuildStore, DEFAULT_BUILD_NAME } from '../src/game/buildStore.js';
 import { defaultBuild } from '../src/core/stats.js';
+import { CONFIG } from '../src/config.js';
 
 /** localStorage 흉내 */
 function fakeStorage(initial = {}) {
@@ -83,5 +84,23 @@ describe('BuildStore', () => {
     const broken = { getItem: () => null, setItem: () => { throw new Error('quota'); } };
     const store = new BuildStore(broken);
     expect(store.save('A', tyrant).ok).toBe(false);
+  });
+
+  it('몸 색: 기본은 흰색, 고른 색은 빌드와 따로 저장되고 빌드를 저장해도 지워지지 않는다', () => {
+    const storage = fakeStorage();
+    const store = new BuildStore(storage);
+    expect(store.getColor()).toBe(CONFIG.character.defaultColor);
+    expect(store.setColor(0x3cbf3c)).toBe(true);
+    store.save('A', tyrant);
+    store.setCurrent('A');
+    expect(new BuildStore(storage).getColor()).toBe(0x3cbf3c);
+  });
+
+  it('이상한 색 값은 저장하지 않고, 깨진 값이 저장돼 있으면 기본 색', () => {
+    const store = new BuildStore(fakeStorage());
+    expect(store.setColor(-1)).toBe(false);
+    expect(store.setColor('#fff')).toBe(false);
+    const broken = new BuildStore(fakeStorage({ 'onesword.builds.v1': JSON.stringify({ builds: [], color: 'red' }) }));
+    expect(broken.getColor()).toBe(CONFIG.character.defaultColor);
   });
 });

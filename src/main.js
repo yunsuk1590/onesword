@@ -63,6 +63,11 @@ let resultAt = null; // 결과 화면을 띄울 시각 (performance.now 기준)
 
 const buildStore = new BuildStore();
 
+// 시작 화면 배경에 서 있는 내 캐릭터 (고른 색 미리보기)
+const menuFigure = createFighterView(buildStore.getColor());
+scene.add(menuFigure.group);
+const MENU_POSE = { position: { x: 0, y: 0, z: 0 }, yaw: 0, state: STATE.IDLE, stateProgress: () => 0 };
+
 const menus = new Menus({
   onStart: (kind, difficulty) => startSession(kind, difficulty, menus.opponentBuildChoice),
   onResume: () => {
@@ -87,9 +92,11 @@ const menus = new Menus({
 
 const buildEditor = new BuildEditor(buildStore, {
   onClose: () => {
-    menus.setCurrentBuild(buildStore.getCurrent());
+    refreshMyCharacter();
     menus.show('start');
   },
+  // 색을 고르면 뒤에 서 있는 캐릭터에 바로 반영
+  onColorChange: (color) => menuFigure.setColor(color),
 });
 
 // ── 온라인 대전 ──
@@ -97,7 +104,7 @@ const lobby = new Lobby({
   net: { hostRoom, joinRoom },
   getMyInfo: () => {
     const b = buildStore.getCurrent();
-    return { name: b.name, build: b.stats };
+    return { name: b.name, build: b.stats, color: buildStore.getColor() };
   },
   onChange: (state) => {
     onlineMenu.render(state);
@@ -121,9 +128,11 @@ function startOnlineSession(role, remote) {
     const online = new OnlineDuel({ role, send: (m) => lobby.send(m), local: player, remote: opponent });
     lobby.game = online;
 
-    const view = createFighterView(CONFIG.online.opponentColor, { reach: opponent.stats.range / CONFIG.attack.range });
+    const view = createFighterView(remote.color ?? CONFIG.online.opponentColor, { reach: opponent.stats.range / CONFIG.attack.range });
     scene.add(view.group);
     viewModel.setReach(player.stats.range / CONFIG.attack.range);
+    viewModel.setColor(buildStore.getColor());
+    menuFigure.group.visible = false;
     session = { kind: 'online', opponentLabel: opponent.name, player, opponent, controller, brain: null, match: null, duel: null, online, view };
 
     hud.setNames(player.name, opponent.name);
@@ -189,6 +198,8 @@ function beginSession(kind, difficulty, opponentChoice = 'random') {
   const view = createFighterView(color, { reach: opponent.stats.range / CONFIG.attack.range });
   scene.add(view.group);
   viewModel.setReach(player.stats.range / CONFIG.attack.range);
+  viewModel.setColor(buildStore.getColor());
+  menuFigure.group.visible = false;
   session = { kind, difficulty, opponentChoice, opponentLabel, player, opponent, controller, brain, match, duel, view };
 
   hud.setNames(player.name, opponentLabel);
@@ -215,7 +226,7 @@ function quitToMenu() {
   session = null;
   resultAt = null;
   mode = 'menu';
-  menus.setCurrentBuild(buildStore.getCurrent());
+  refreshMyCharacter();
   menus.show('start');
 }
 
@@ -425,7 +436,7 @@ function frame() {
 
   renderer.clear();
   if (session) renderFirstPerson(dt);
-  else renderMenuOrbit();
+  else renderMenuOrbit(dt);
 }
 
 /** 경기 중: 플레이어 눈 위치에서 1인칭으로 */
@@ -464,14 +475,23 @@ function renderFirstPerson(dt) {
   renderer.render(viewModel.scene, viewModel.camera);
 }
 
-/** 시작 화면 배경: 아레나 주위를 천천히 돈다 */
-function renderMenuOrbit() {
+/** 시작 화면 배경: 아레나 가운데 선 내 캐릭터 주위를 천천히 돈다 */
+function renderMenuOrbit(dt) {
   const t = performance.now() / 1000;
-  camera.position.set(Math.sin(t * 0.12) * 12, 4, Math.cos(t * 0.12) * 12);
-  camera.lookAt(0, 1, 0);
+  camera.position.set(Math.sin(t * 0.12) * 6, 2.4, Math.cos(t * 0.12) * 6);
+  camera.lookAt(0, 1.1, 0);
+  menuFigure.update(MENU_POSE, dt);
   renderer.render(scene, camera);
 }
 
-menus.setCurrentBuild(buildStore.getCurrent());
+/** 시작 화면의 내 빌드 요약과 배경 캐릭터를 저장된 빌드·색으로 갱신 */
+function refreshMyCharacter() {
+  const color = buildStore.getColor();
+  menus.setCurrentBuild(buildStore.getCurrent(), color);
+  menuFigure.setColor(color);
+  menuFigure.group.visible = true;
+}
+
+refreshMyCharacter();
 menus.show('start');
 frame();

@@ -1,9 +1,16 @@
-// 1인칭 칼 모델과 애니메이션
+// 1인칭 칼 모델과 애니메이션 (칼을 쥔 손·아래팔 포함 — 고른 몸 색으로 보인다)
 // 별도 씬·카메라로 그려서 칼이 벽이나 상대 몸에 파묻혀 보이지 않게 한다.
 
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { CONFIG } from '../config.js';
 import { STATE } from '../core/stateMachine.js';
+import { createToonMaterial, createOutlineMaterial, outlinedMesh } from './toon.js';
+
+// 손에서 팔꿈치 쪽으로 (카메라 기준) — 아래팔이 화면 오른쪽 아래에서 올라오도록
+const ELBOW_OFFSET = new THREE.Vector3(0.13, -0.3, 0.24);
+const FOREARM_LENGTH = 0.42;
+const Y_AXIS = new THREE.Vector3(0, 1, 0);
 
 // 상태별 칼 자세 (위치: 카메라 기준 m, 회전: 라디안 XYZ). 연출 전용 값이라 config 대신 여기 둔다.
 const base = CONFIG.viewModel;
@@ -45,6 +52,15 @@ export class ViewModel {
     this.sword = buildSword();
     this.root.add(this.sword);
     this.bladeMat = this.sword.userData.bladeMaterial;
+
+    // 칼을 쥔 손과 아래팔 (원작 캐릭터처럼 단색 + 검은 외곽선)
+    this.skinMat = createToonMaterial(CONFIG.character.defaultColor);
+    const outlineMat = createOutlineMaterial(0.004);
+    this.sword.add(outlinedMesh(new RoundedBoxGeometry(0.095, 0.12, 0.1, 2, 0.032), this.skinMat, outlineMat, { castShadow: false }));
+    this.forearm = outlinedMesh(new THREE.CapsuleGeometry(0.05, FOREARM_LENGTH, 4, 12), this.skinMat, outlineMat, { castShadow: false });
+    this.root.add(this.forearm);
+    this._dir = new THREE.Vector3();
+
     this.pose = clonePose(POSE.idle);
     applyPose(this.sword, this.pose);
 
@@ -59,6 +75,11 @@ export class ViewModel {
   setAspect(aspect) {
     this.camera.aspect = aspect;
     this.camera.updateProjectionMatrix();
+  }
+
+  /** 손·팔 색 (0xRRGGBB) */
+  setColor(color) {
+    this.skinMat.color.set(color);
   }
 
   /** 공격범위 스탯에 맞춰 칼날 길이를 바꾼다 (1 = 기본 사거리) */
@@ -156,10 +177,19 @@ export class ViewModel {
 
     dampPose(this.pose, target, lambda, dt);
     applyPose(this.sword, this.pose);
+    this.#placeForearm();
 
     this.glow = damp(this.glow, glowTarget, glowTarget > this.glow ? 40 : 10, dt);
     if (glowColor) this.bladeMat.emissive.copy(glowColor);
     this.bladeMat.emissiveIntensity = this.glow;
+  }
+
+  /** 아래팔: 손(칼 손잡이)에서 화면 밖 팔꿈치 쪽으로 뻗는다 */
+  #placeForearm() {
+    const hand = this.sword.position;
+    this._dir.copy(ELBOW_OFFSET).normalize();
+    this.forearm.quaternion.setFromUnitVectors(Y_AXIS, this._dir);
+    this.forearm.position.copy(hand).addScaledVector(this._dir, FOREARM_LENGTH / 2 + 0.03);
   }
 }
 

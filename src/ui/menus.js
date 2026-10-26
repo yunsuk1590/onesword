@@ -2,6 +2,7 @@
 
 import { STAT_KEYS, STAT_LABELS } from '../core/stats.js';
 import { CONFIG } from '../config.js';
+import { colorToHex } from '../core/color.js';
 
 export class Menus {
   /**
@@ -54,6 +55,7 @@ export class Menus {
     }
     this.buildNameEl = document.getElementById('current-build-name');
     this.buildStatsEl = document.getElementById('current-build-stats');
+    this.colorEl = document.getElementById('current-color');
   }
 
   /** 상대 빌드 선택값: 'random' 또는 CONFIG.bot.builds의 키 */
@@ -62,7 +64,8 @@ export class Menus {
   }
 
   /** 시작 화면의 '내 빌드' 요약 갱신 */
-  setCurrentBuild({ name, stats }) {
+  setCurrentBuild({ name, stats }, color) {
+    this.colorEl.style.background = colorToHex(color);
     this.buildNameEl.textContent = name;
     this.buildStatsEl.textContent = STAT_KEYS.map((k) => `${STAT_LABELS[k]} ${stats[k]}`).join(' · ');
   }

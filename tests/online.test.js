@@ -105,7 +105,14 @@ describe('메시지 검증', () => {
 
   it('정상 hello는 통과', () => {
     const r = parseHello(makeHello({ name: '내 빌드', build }));
-    expect(r).toEqual({ ok: true, name: '내 빌드', build });
+    expect(r).toEqual({ ok: true, name: '내 빌드', build, color: null });
+  });
+
+  it('hello의 몸 색: 올바른 값만 받고, 없거나 이상하면 null (예전 버전과도 접속 가능)', () => {
+    expect(parseHello(makeHello({ name: 'a', build, color: 0xe63c9c })).color).toBe(0xe63c9c);
+    expect(parseHello({ ...makeHello({ name: 'a', build }), color: '#ffffff' })).toMatchObject({ ok: true, color: null });
+    expect(parseHello({ ...makeHello({ name: 'a', build }), color: 0x1000000 })).toMatchObject({ ok: true, color: null });
+    expect(parseHello({ ...makeHello({ name: 'a', build }), color: 1.5 })).toMatchObject({ ok: true, color: null });
   });
 
   it('버전이 다르면 거부', () => {

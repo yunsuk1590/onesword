@@ -195,6 +195,13 @@ export const CONFIG = {
     resetDelayMs: 2500,
   },
 
+  // ── 캐릭터 겉모습 (빌드 편집 화면에서 몸 색을 고른다) ──
+  character: {
+    defaultColor: 0xf2f2f2, // 원작 주인공의 흰 캐릭터
+    // 원작 장면 속 캐릭터들처럼 선명한 단색 위주. 이 밖의 색은 '직접 고르기'로.
+    palette: [0xf2f2f2, 0xe63c9c, 0x8a3ce0, 0x2f4fe0, 0x8f9fec, 0x31b8c8, 0x3cbf3c, 0xf05a14, 0xd8b03a, 0x8a5a3a, 0xc8323c, 0x4a4f5c],
+  },
+
   // ── 온라인 대전 (P2P, PeerJS) ──
   online: {
     protocolVersion: 1, // 서로 다른 버전끼리는 접속을 막는다

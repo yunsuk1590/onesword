@@ -151,6 +151,30 @@
         text-align: center;
         font-size: 16px;
       }
+      #color-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 480px; }
+      .swatch {
+        position: relative;
+        min-width: 0;
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        border: 2px solid #000;
+        outline: 2px solid transparent;
+        outline-offset: 2px;
+        cursor: pointer;
+      }
+      .swatch.on { outline-color: #f0d36a; }
+      .swatch.custom {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: conic-gradient(#e63c9c, #8a3ce0, #2f4fe0, #31b8c8, #3cbf3c, #d8b03a, #f05a14, #e63c9c);
+        color: #fff;
+        font-weight: 800;
+        text-shadow: 0 0 3px #000;
+      }
+      .swatch.custom input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+      .color-dot { width: 14px; height: 14px; border: 2px solid #000; outline: 1px solid #5a6275; }
       #build-points { font-weight: 800; color: #ff9a4a; }
       #build-points.done { color: #5be38a; }
       #build-rows { display: flex; flex-direction: column; gap: 8px; width: min(620px, 100%); }
@@ -393,6 +417,7 @@
 
       <p class="section-label">내 빌드</p>
       <div class="build-summary">
+        <span id="current-color" class="color-dot" title="내 캐릭터 색"></span>
         <span id="current-build-name"></span>
         <span id="current-build-stats"></span>
         <button data-action="edit-build">빌드 편집</button>
@@ -429,7 +454,7 @@
       </div>
       <p class="tip">
         상대가 칼을 <b>주황색</b>으로 들어올리면, 내려치기 직전에 우클릭 → 패링!<br />
-        패링당한 상대는 눈이 <i>노랗게</i> 깜빡이는 동안 무방비 — 반격하세요.<br />
+        패링당한 상대는 테두리가 <i>노랗게</i> 깜빡이는 동안 무방비 — 반격하세요.<br />
         헛패링하면 크로스헤어 아래 바가 다시 찰 때까지(1초) 방어만 나갑니다.
       </p>
     </div>
@@ -468,6 +493,10 @@
     <div id="menu-builds" class="screen hidden">
       <h1>빌드 편집</h1>
       <p class="sub">5가지 스탯에 1~5칸씩, 총 15칸을 나누세요. 3칸이 기본 수치입니다.</p>
+      <p class="section-label">캐릭터 색</p>
+      <div id="color-row">
+        <label class="swatch custom" title="직접 고르기">+<input id="color-custom" type="color" aria-label="색 직접 고르기" /></label>
+      </div>
       <input id="build-name" maxlength="16" placeholder="빌드 이름 (최대 16자)" autocomplete="off" />
       <div id="build-points"></div>
       <div id="build-rows"></div>

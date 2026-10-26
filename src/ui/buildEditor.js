@@ -1,8 +1,9 @@
-// 빌드 편집 화면: 스탯 15칸 분배, 이름 붙여 저장, 저장된 빌드 불러오기·삭제
+// 빌드 편집 화면: 캐릭터 색 고르기, 스탯 15칸 분배, 이름 붙여 저장, 저장된 빌드 불러오기·삭제
 
 import { STAT_KEYS, STAT_LABELS, buildTotal, changeStat, deriveStats, describeStat, validateBuild, defaultBuild } from '../core/stats.js';
 import { DEFAULT_BUILD_NAME } from '../game/buildStore.js';
 import { CONFIG } from '../config.js';
+import { colorToHex, hexToColor } from '../core/color.js';
 
 const STAT_HINTS = {
   attack: '한 번 맞힐 때 대미지',
@@ -15,11 +16,14 @@ const STAT_HINTS = {
 export class BuildEditor {
   /**
    * @param {import('../game/buildStore.js').BuildStore} store
-   * @param {{ onClose: () => void }} handlers
+   * @param {{ onClose: () => void, onColorChange?: (color: number) => void }} handlers
    */
-  constructor(store, { onClose }) {
+  constructor(store, { onClose, onColorChange }) {
     this.store = store;
     this.onClose = onClose;
+    this.onColorChange = onColorChange ?? (() => {});
+    this.colorRowEl = document.getElementById('color-row');
+    this.customColorInput = document.getElementById('color-custom');
     this.nameInput = document.getElementById('build-name');
     this.pointsEl = document.getElementById('build-points');
     this.rowsEl = document.getElementById('build-rows');
@@ -29,6 +33,7 @@ export class BuildEditor {
     this.rows = {};
 
     this.#createRows();
+    this.#createColorRow();
     document.getElementById('build-use').addEventListener('click', () => this.#save(true));
     document.getElementById('build-save').addEventListener('click', () => this.#save(false));
     document.getElementById('build-reset').addEventListener('click', () => {
@@ -45,6 +50,41 @@ export class BuildEditor {
     this.nameInput.value = current.name === DEFAULT_BUILD_NAME ? '' : current.name;
     this.#message('');
     this.#render();
+    this.#renderColor();
+  }
+
+  /** 몸 색: 미리 정한 색 + 직접 고르기. 누르는 즉시 저장된다 (빌드와 별개). */
+  #createColorRow() {
+    for (const color of CONFIG.character.palette) {
+      const btn = document.createElement('button');
+      btn.className = 'swatch';
+      btn.style.background = colorToHex(color);
+      btn.dataset.color = String(color);
+      btn.setAttribute('aria-label', `색 ${colorToHex(color)}`);
+      btn.addEventListener('click', () => this.#pickColor(color));
+      this.colorRowEl.insertBefore(btn, this.customColorInput.parentElement);
+    }
+    this.customColorInput.addEventListener('input', () => {
+      const color = hexToColor(this.customColorInput.value);
+      if (color !== null) this.#pickColor(color);
+    });
+  }
+
+  #pickColor(color) {
+    if (!this.store.setColor(color)) this.#message('브라우저 저장소에 색을 저장할 수 없습니다', true);
+    this.onColorChange(color);
+    this.#renderColor(color);
+  }
+
+  #renderColor(color = this.store.getColor()) {
+    let preset = false;
+    for (const btn of this.colorRowEl.querySelectorAll('.swatch')) {
+      const on = Number(btn.dataset.color) === color;
+      btn.classList.toggle('on', on);
+      preset ||= on;
+    }
+    this.customColorInput.value = colorToHex(color);
+    this.customColorInput.parentElement.classList.toggle('on', !preset);
   }
 
   #createRows() {

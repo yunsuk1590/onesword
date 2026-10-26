@@ -58,7 +58,7 @@ function fakeNet() {
 function setup({ guestBuild = build } = {}) {
   const fake = fakeNet();
   const begins = { host: [], guest: [] };
-  const host = new Lobby({ net: fake.net, getMyInfo: () => ({ name: '호스트빌드', build }), onBegin: (role, remote) => begins.host.push({ role, remote }) });
+  const host = new Lobby({ net: fake.net, getMyInfo: () => ({ name: '호스트빌드', build, color: 0xe63c9c }), onBegin: (role, remote) => begins.host.push({ role, remote }) });
   const guest = new Lobby({ net: fake.net, getMyInfo: () => ({ name: '게스트빌드', build: guestBuild }), onBegin: (role, remote) => begins.guest.push({ role, remote }) });
   return { fake, host, guest, begins };
 }
@@ -76,7 +76,8 @@ describe('Lobby', () => {
     expect(host.state.status).toBe('connected');
     expect(guest.state.status).toBe('connected');
     expect(host.state.remote.name).toBe('게스트빌드');
-    expect(guest.state.remote).toEqual({ name: '호스트빌드', build });
+    expect(guest.state.remote).toEqual({ name: '호스트빌드', build, color: 0xe63c9c });
+    expect(host.state.remote.color).toBeNull(); // 색을 안 보낸 쪽은 기본 상대 색
   });
 
   it('형식이 틀린 코드는 바로 오류, 없는 방이면 연결 실패', () => {
@@ -103,8 +104,8 @@ describe('Lobby', () => {
 
     host.setReady();
     fake.flush();
-    expect(begins.host).toEqual([{ role: 'host', remote: { name: '게스트빌드', build } }]);
-    expect(begins.guest).toEqual([{ role: 'guest', remote: { name: '호스트빌드', build } }]);
+    expect(begins.host).toEqual([{ role: 'host', remote: { name: '게스트빌드', build, color: null } }]);
+    expect(begins.guest).toEqual([{ role: 'guest', remote: { name: '호스트빌드', build, color: 0xe63c9c } }]);
     expect(host.state.status).toBe('playing');
     expect(guest.state.status).toBe('playing');
   });
