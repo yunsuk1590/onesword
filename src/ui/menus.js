@@ -12,6 +12,7 @@ export class Menus {
    *   onQuit: () => void,
    *   onRetry: () => void,
    *   onEditBuild: () => void,
+   *   onSettings: () => void,
    * }} handlers
    */
   constructor(handlers) {
@@ -21,6 +22,7 @@ export class Menus {
       result: document.getElementById('menu-result'),
       builds: document.getElementById('menu-builds'),
       online: document.getElementById('menu-online'),
+      settings: document.getElementById('menu-settings'),
     };
 
     document.querySelectorAll('[data-start]').forEach((btn) => {
@@ -32,6 +34,7 @@ export class Menus {
         quit: handlers.onQuit,
         retry: handlers.onRetry,
         'edit-build': handlers.onEditBuild,
+        settings: handlers.onSettings,
       }[btn.dataset.action];
       btn.addEventListener('click', () => action?.());
     });
@@ -71,6 +74,7 @@ export class Menus {
   }
 
   show(name) {
+    this.current = name;
     for (const [key, el] of Object.entries(this.screens)) el.classList.toggle('hidden', key !== name);
   }
 

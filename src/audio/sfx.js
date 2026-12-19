@@ -5,6 +5,13 @@ import { CONFIG } from '../config.js';
 export class Sfx {
   constructor() {
     this.ctx = null;
+    this.volume = 1; // 설정 창 효과음 볼륨 (0~1)
+  }
+
+  /** 설정 창 볼륨 (0~1). 오디오가 아직 안 켜졌으면 켤 때 적용된다. */
+  setVolume(volume) {
+    this.volume = volume;
+    if (this.master) this.master.gain.value = CONFIG.audio.maxVolume * volume;
   }
 
   /** 브라우저 정책상 사용자 클릭 이후에만 소리를 낼 수 있다 */
@@ -14,7 +21,7 @@ export class Sfx {
       if (!AC) return;
       this.ctx = new AC();
       this.master = this.ctx.createGain();
-      this.master.gain.value = CONFIG.audio.masterVolume;
+      this.master.gain.value = CONFIG.audio.maxVolume * this.volume;
       this.master.connect(this.ctx.destination);
       this.noise = makeNoiseBuffer(this.ctx);
     }

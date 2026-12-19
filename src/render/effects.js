@@ -15,6 +15,7 @@ export class Effects {
     this.shakeAmp = 0;
     this.shakeTotal = 0;
     this.shakeLeft = 0;
+    this.shakeEnabled = true; // 설정 창 '화면 흔들림'
     this.flashEl = flashEl;
     this.flashOpacity = 0;
 
@@ -90,7 +91,7 @@ export class Effects {
 
   /** 카메라 회전을 위치·방향 설정 뒤에 살짝 흔든다 */
   applyShake(camera) {
-    if (this.shakeLeft <= 0) return;
+    if (this.shakeLeft <= 0 || !this.shakeEnabled) return;
     const k = (this.shakeLeft / this.shakeTotal) * this.shakeAmp;
     camera.rotation.x += (Math.random() - 0.5) * 2 * k;
     camera.rotation.y += (Math.random() - 0.5) * 2 * k;

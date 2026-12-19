@@ -101,8 +101,9 @@ export const CONFIG = {
 
   // ── 카메라 / 마우스 ──
   camera: {
-    fov: 75,
-    mouseSensitivity: 0.0022, // 픽셀당 라디안
+    // 시야각은 설정 창의 FOV(16:9 화면 기준 가로 시야각)로 정한다. 화면이 더 넓으면 가로로 더 보인다.
+    fovReferenceAspect: 16 / 9,
+    mouseSensitivity: 0.0022, // 픽셀당 라디안 (설정 창 감도 1.0일 때)
     maxPitchDeg: 85,
     maxMouseDeltaPerEvent: 250, // 브라우저의 튀는 마우스 입력 방지
     deadEyeHeight: 0.5, // 쓰러졌을 때 카메라 높이
@@ -127,10 +128,24 @@ export const CONFIG = {
     guardShake: 0.01,
     parryFlashOpacity: 0.55,
     hurtFlashOpacity: 0.35,
+    damageNumber: { lifeMs: 800, riseSpeed: 0.9 }, // 대미지 숫자가 떠 있는 시간, 떠오르는 속도 (m/s)
   },
   audio: {
-    masterVolume: 0.5,
+    maxVolume: 0.7, // 설정 창 효과음 볼륨 100%일 때 전체 음량 (기본 70% → 0.49)
   },
+
+  // ── 설정 창 ──
+  // 항목을 여기에 추가하면 설정 화면에 자동으로 나타난다.
+  // type: 'range'(슬라이더, min~max, step) | 'toggle'(켜짐/꺼짐)
+  // unit: 'x'(배율) | 'deg'(각도) | 'percent'(0~1 값을 %로 표시)
+  settings: [
+    { key: 'mouseSensitivity', label: '마우스 감도', type: 'range', default: 1.0, min: 0.1, max: 3.0, step: 0.05, unit: 'x' },
+    { key: 'invertY', label: '마우스 Y축 반전', type: 'toggle', default: false },
+    { key: 'fov', label: '시야각(FOV)', type: 'range', default: 90, min: 70, max: 110, step: 1, unit: 'deg', hint: '16:9 화면 기준 가로 시야각' },
+    { key: 'sfxVolume', label: '효과음 볼륨', type: 'range', default: 0.7, min: 0, max: 1, step: 0.05, unit: 'percent' },
+    { key: 'screenShake', label: '화면 흔들림', type: 'toggle', default: true, hint: '멀미가 나면 끄세요' },
+    { key: 'damageNumbers', label: '대미지 숫자 표시', type: 'toggle', default: true },
+  ],
 
   // ── AI 봇 ──
   // 봇은 플레이어와 같은 Fighter·같은 판정을 쓴다. 난이도는 '반응·판단 능력'만 다르다.

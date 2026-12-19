@@ -123,15 +123,19 @@ export class PlayerController {
     this.attackBufferedUntil = -Infinity;
   }
 
-  /** 시점 회전 — 히트스톱 중에도 매 렌더 프레임마다 호출 */
-  look() {
+  /**
+   * 시점 회전 — 히트스톱 중에도 매 렌더 프레임마다 호출
+   * @param {{ sensitivity?: number, invertY?: boolean }} [options] 설정 창의 감도 배율, Y축 반전
+   */
+  look({ sensitivity = 1, invertY = false } = {}) {
     const f = this.fighter;
     const cam = CONFIG.camera;
     const { dx, dy } = this.input.consumeMouse();
     this.lastMouse = { dx, dy };
-    f.yaw -= dx * cam.mouseSensitivity;
+    const k = cam.mouseSensitivity * sensitivity;
+    f.yaw -= dx * k;
     const maxPitch = (cam.maxPitchDeg * Math.PI) / 180;
-    this.pitch = clamp(this.pitch - dy * cam.mouseSensitivity, -maxPitch, maxPitch);
+    this.pitch = clamp(this.pitch - (invertY ? -dy : dy) * k, -maxPitch, maxPitch);
   }
 
   /** 시뮬레이션 스텝: 입력 이벤트 → 전투 명령, 그리고 이동 */

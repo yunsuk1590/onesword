@@ -13,6 +13,7 @@ import { BotController } from './game/bot.js';
 import { Duel } from './game/duel.js';
 import { Match } from './game/match.js';
 import { BuildStore } from './game/buildStore.js';
+import { SettingsStore, verticalFovFromSetting } from './game/settingsStore.js';
 import { OnlineDuel } from './net/onlineDuel.js';
 import { Lobby } from './net/lobby.js';
 import { hostRoom, joinRoom } from './net/peer.js';
@@ -24,6 +25,8 @@ import { Hud } from './ui/hud.js';
 import { Menus } from './ui/menus.js';
 import { BuildEditor } from './ui/buildEditor.js';
 import { OnlineMenu } from './ui/onlineMenu.js';
+import { SettingsMenu } from './ui/settings.js';
+import { DamageNumbers } from './ui/damageNumbers.js';
 import { Sfx } from './audio/sfx.js';
 
 // ── 렌더러 ──
@@ -37,13 +40,14 @@ document.getElementById('app').appendChild(renderer.domElement);
 
 // ── 씬과 카메라 ──
 const scene = createArenaScene();
-const camera = new THREE.PerspectiveCamera(CONFIG.camera.fov, window.innerWidth / window.innerHeight, 0.05, 200);
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.05, 200); // 시야각은 설정에서
 camera.rotation.order = 'YXZ'; // yaw → pitch 순서 (FPS 카메라)
 
 const viewModel = new ViewModel(window.innerWidth / window.innerHeight);
 const effects = new Effects(scene, document.getElementById('flash'));
 const hud = new Hud(document.getElementById('hud'));
 const sfx = new Sfx();
+const damageNumbers = new DamageNumbers(document.body);
 const input = new Input(renderer.domElement);
 
 window.addEventListener('resize', () => {
@@ -62,6 +66,32 @@ let session = null;
 let resultAt = null; // 결과 화면을 띄울 시각 (performance.now 기준)
 
 const buildStore = new BuildStore();
+
+// ── 설정 (감도·시야각·소리·흔들림·대미지 숫자) ──
+const settingsStore = new SettingsStore();
+let lookOptions = { sensitivity: 1, invertY: false };
+
+/** 설정 값을 게임 곳곳에 반영 (바꾸는 즉시 호출) */
+function applySettings(s) {
+  lookOptions = { sensitivity: s.mouseSensitivity, invertY: s.invertY };
+  camera.fov = verticalFovFromSetting(s.fov);
+  camera.updateProjectionMatrix();
+  sfx.setVolume(s.sfxVolume);
+  effects.shakeEnabled = s.screenShake;
+  damageNumbers.enabled = s.damageNumbers;
+  if (!s.damageNumbers) damageNumbers.clear();
+}
+applySettings(settingsStore.get());
+
+let settingsReturnTo = 'start';
+const settingsMenu = new SettingsMenu(settingsStore, {
+  onChange: applySettings,
+  onClose: () => {
+    // 일시정지에서 열었으면 일시정지로, 아니면 시작 화면으로
+    if (settingsReturnTo === 'pause' && mode === 'playing') showPause();
+    else menus.show('start');
+  },
+});
 
 // 시작 화면 배경에 서 있는 내 캐릭터 (고른 색 미리보기)
 const menuFigure = createFighterView(buildStore.getColor());
@@ -87,6 +117,11 @@ const menus = new Menus({
   onEditBuild: () => {
     buildEditor.open();
     menus.show('builds');
+  },
+  onSettings: () => {
+    settingsReturnTo = menus.current === 'pause' ? 'pause' : 'start';
+    settingsMenu.open();
+    menus.show('settings');
   },
 });
 
@@ -222,6 +257,7 @@ function placeAtSpawns(player, opponent) {
 
 function quitToMenu() {
   if (lobby.state.status !== 'idle') lobby.leave();
+  damageNumbers.clear();
   if (session) scene.remove(session.view.group);
   session = null;
   resultAt = null;
@@ -300,6 +336,7 @@ function onHit({ attacker, defender, result }) {
     case OUTCOME.GUARDED:
       effects.burst(point, 0xffb347, 10, 3.5);
       if (playerDefends) effects.shake(fx.guardShake, 120);
+      else damageNumbers.spawn(point, result.damage, { guarded: true });
       sfx.guard();
       break;
 
@@ -312,6 +349,7 @@ function onHit({ attacker, defender, result }) {
       } else {
         session.view.flashHurt();
         effects.shake(fx.guardShake, 100);
+        damageNumbers.spawn(point, result.damage, { backAttack: result.backAttack });
       }
       if (result.backAttack) hud.popup(playerDefends ? '백어택 당함' : '백어택!', '#ffcf4a');
       break;
@@ -412,7 +450,7 @@ function frame() {
   // 온라인 대전은 상대가 계속 움직이므로 일시정지 중에도 진행한다
   const online = session?.kind === 'online';
   if (session && mode === 'playing' && (input.locked || online)) {
-    if (input.locked) session.controller.look();
+    if (input.locked) session.controller.look(lookOptions);
     // 고정 간격 시뮬레이션. 히트스톱 중에는 멈춘다 (시점 회전은 계속 가능).
     // 온라인에선 멈추지 않는다 — 내 쪽만 멈추면 상대와 시간이 어긋난다 (번쩍임·흔들림 연출은 그대로)
     if (effects.frozen && !online) {
@@ -449,6 +487,7 @@ function renderFirstPerson(dt) {
   camera.position.set(player.position.x, player.position.y + eyeHeight, player.position.z);
   camera.rotation.set(controller.pitch, player.yaw, player.isDead ? 0.35 : 0);
   effects.applyShake(camera);
+  damageNumbers.update(dt, camera);
 
   view.update(opponent, dt);
   viewModel.update(
