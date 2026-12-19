@@ -151,6 +151,14 @@ export function parryCharge(s, stats) {
   return Math.min(1, Math.max(0, (s.time - s.lastParryAt) / stats.parryRetryMs));
 }
 
+/**
+ * 패링당해서 생긴 긴 경직인지 (= 확실한 반격 찬스).
+ * 평범하게 맞아서 생긴 경직은 때린 쪽과 동시에 풀리므로 반격 찬스가 아니다.
+ */
+export function isParryStagger(s, rules) {
+  return s.state === S.STAGGERED && s.duration >= rules.parry.attackerStaggerMs * 0.9;
+}
+
 export function markAttackHit(s) {
   return { ...s, attackHasHit: true };
 }

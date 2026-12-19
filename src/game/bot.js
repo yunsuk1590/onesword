@@ -12,7 +12,7 @@
 //   FLANK:    상대 주위를 돌아 등 뒤로 간다 → 백어택 (이동속도가 빠를수록 자주 시도)
 
 import { CONFIG } from '../config.js';
-import { STATE, isAttacking } from '../core/stateMachine.js';
+import { STATE, isAttacking, isParryStagger } from '../core/stateMachine.js';
 import { yawToward, turnToward } from '../core/physics.js';
 import { isBackAttack } from '../core/combat.js';
 import { gaussian, randRange } from '../core/random.js';
@@ -235,7 +235,7 @@ export class BotController {
         break;
       case STATE.STAGGERED:
         // 패링당한 긴 경직 → 반격 찬스 (맞아서 생긴 짧은 경직은 서로 동시에 풀리므로 무시)
-        if (opp.combat.duration >= CONFIG.parry.attackerStaggerMs * 0.9 && this.rng() < d.punishChance) {
+        if (isParryStagger(opp.combat, CONFIG) && this.rng() < d.punishChance) {
           this.#schedule(this.#reaction(), () => {
             // 경직이 끝나기 전에 등 뒤까지 돌아가서 칠 수 있을 만큼 빠르면 백어택(1.5배), 아니면 정면 반격
             const remaining = opp.combat.duration - opp.combat.elapsed;

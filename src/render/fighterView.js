@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { CONFIG } from '../config.js';
-import { STATE } from '../core/stateMachine.js';
+import { STATE, isParryStagger } from '../core/stateMachine.js';
 import { solveTwoBone, placeBetween } from './ik.js';
 import { createToonMaterial, createOutlineMaterial, outlinedMesh } from './toon.js';
 
@@ -164,7 +164,7 @@ export function createFighterView(bodyColor, { reach = 1 } = {}) {
     },
 
     /**
-     * @param {{ position:{x:number,y:number,z:number}, yaw:number, state:string, stateProgress:() => number }} fighter
+     * @param {{ position:{x:number,y:number,z:number}, yaw:number, state:string, stateProgress:() => number, combat?:Object }} fighter
      * @param {number} dt
      */
     update(fighter, dt) {
@@ -233,9 +233,11 @@ export function createFighterView(bodyColor, { reach = 1 } = {}) {
           leftTarget = LEFT_HAND.stagger;
           lambda = 25;
           lean = -0.3 + Math.sin(time * 40) * 0.03 * (1 - t);
-          // 외곽선이 노랗게 깜빡임 = 반격 찬스
-          outline = COLOR.outlineStagger;
-          outlineMix = Math.sin(time * 30) > 0 ? 1 : 0.4;
+          // 외곽선이 노랗게 깜빡임 = 반격 찬스. 패링당했을 때만 (평범하게 맞은 경직은 서로 동시에 풀려서 찬스가 아니다)
+          if (isParryStagger(fighter.combat, CONFIG)) {
+            outline = COLOR.outlineStagger;
+            outlineMix = Math.sin(time * 30) > 0 ? 1 : 0.4;
+          }
           break;
         case STATE.DEAD:
           target = POSE.stagger;

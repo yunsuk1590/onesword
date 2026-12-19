@@ -285,6 +285,24 @@ describe('OnlineDuel (지연 60ms)', () => {
     expect(controlled).toBe(false);
   });
 
+  it('상대 소식이 오래 끊기면(창이 완전히 멈춤·인터넷 끊김) 연결 끊김으로 끝낸다', () => {
+    const ctx = setup();
+    toCloseFight(ctx);
+    const events = [];
+    // 게스트만 멈춘다 (아무것도 보내지 않음)
+    for (let t = 0; t < CONFIG.online.remoteTimeoutMs - 500; t += STEP) events.push(...ctx.host.step(STEP, () => {}));
+    expect(events.some((e) => e.type === 'disconnect')).toBe(false);
+    for (let t = 0; t < 1000; t += STEP) events.push(...ctx.host.step(STEP, () => {}));
+    expect(events.filter((e) => e.type === 'disconnect')).toHaveLength(1);
+  });
+
+  it('둘 다 가만히 있어도 살아 있으면 연결 끊김이 되지 않는다', () => {
+    const ctx = setup();
+    toCloseFight(ctx);
+    run(ctx, CONFIG.online.remoteTimeoutMs * 2);
+    expect([...ctx.log.host, ...ctx.log.guest].some((e) => e.type === 'disconnect')).toBe(false);
+  });
+
   it('상대가 보낸 이상한 메시지는 무시한다', () => {
     const ctx = setup();
     toCloseFight(ctx);

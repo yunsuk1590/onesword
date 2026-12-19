@@ -10,10 +10,12 @@ import {
   kill,
   revive,
   onParrySuccess,
+  isParryStagger,
   parryCharge,
   moveSpeedMultiplier,
   canJump,
 } from '../src/core/stateMachine.js';
+import { CONFIG } from '../src/config.js';
 
 const stats = {
   windupMs: 250,
@@ -245,5 +247,19 @@ describe('이동·점프 제한', () => {
     expect(canJump(STATE.GUARD)).toBe(true);
     expect(canJump(STATE.ATTACK_RECOVERY)).toBe(false);
     expect(canJump(STATE.STAGGERED)).toBe(false);
+  });
+});
+
+describe('반격 찬스 표시 (isParryStagger)', () => {
+  it('패링당한 경직만 반격 찬스다', () => {
+    const parried = applyStagger(createCombatState(), STATE.STAGGERED, CONFIG.parry.attackerStaggerMs);
+    expect(isParryStagger(parried, CONFIG)).toBe(true);
+    expect(isParryStagger(createCombatState(), CONFIG)).toBe(false);
+  });
+
+  it('가장 느린 공격에 맞은 경직도 반격 찬스로 잘못 표시되지 않는다', () => {
+    const longestHit = CONFIG.attack.activeMs + Math.max(...CONFIG.stats.table.attackSpeed.recoveryMs);
+    const hit = applyStagger(createCombatState(), STATE.STAGGERED, longestHit);
+    expect(isParryStagger(hit, CONFIG)).toBe(false);
   });
 });

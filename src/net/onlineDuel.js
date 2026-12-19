@@ -55,6 +55,7 @@ export class OnlineDuel {
     this.lastSent = { state: null, hp: null, seq: null };
     this.lastStates = [local.state, remote.state];
     this.disconnected = false;
+    this.lastHeardAt = 0; // 상대에게서 마지막으로 메시지를 받은 시각
   }
 
   /** 상대가 보낸 메시지 (다음 step에서 처리) */
@@ -110,7 +111,12 @@ export class OnlineDuel {
     this.time += dtMs;
 
     // 1. 받은 메시지
+    if (this.inbox.length) this.lastHeardAt = this.time;
     for (const msg of this.inbox.splice(0)) this.#onMessage(msg, events);
+    // 상대 창이 완전히 멈췄거나 인터넷이 끊긴 경우: 맞지 않는 상대와 계속 싸우지 않도록 끝낸다
+    if (this.phase !== PHASE.MATCH_END && this.time - this.lastHeardAt > this.rules.online.remoteTimeoutMs) {
+      this.#onMessage({ t: '_disconnect' }, events);
+    }
 
     // 2. 시간 진행 (상대는 스냅샷 사이를 같은 상태 머신으로 예측)
     this.local.tick(dtMs);

@@ -97,6 +97,7 @@ export const CONFIG = {
   },
   sim: {
     stepHz: 120, // 전투 판정은 고정 간격으로 진행 (프레임레이트와 무관하게 타이밍 일정)
+    maxSteps: 8, // 프레임이 밀렸을 때 한 번에 따라잡는 최대 스텝 (넘는 시간은 버림)
   },
 
   // ── 카메라 / 마우스 ──
@@ -226,6 +227,10 @@ export const CONFIG = {
     snapshotIntervalMs: 33, // 내 상태를 상대에게 보내는 간격 (상태가 바뀌면 즉시 추가로 보냄)
     clockIntervalMs: 200, // 호스트가 남은 시간을 알려주는 간격
     remoteSmoothing: 20, // 상대 위치를 부드럽게 따라가는 정도 (클수록 즉각적)
+    maxSteps: 120, // 한 번에 따라잡는 최대 스텝 (1초). 상대와 시간이 어긋나지 않게 봇 대전보다 많이 따라잡는다
+    backgroundTickMs: 16, // 창이 가려져 화면 갱신이 멈췄을 때 게임을 진행시키는 간격
+    backgroundAfterMs: 100, // 화면 갱신이 이만큼 없으면 가려진 것으로 본다
+    remoteTimeoutMs: 8000, // 상대 소식이 이만큼 없으면 연결이 끊긴 것으로 처리
     predictedStaggerMs: 300, // 내가 패링한 상대를 확인 전까지 경직 상태로 보여주는 시간
     joinTimeoutMs: 20000, // 참가 전체 제한 시간
     connectRetryMs: 6000, // 이 시간 안에 연결이 안 열리면 접속 신호를 다시 보냄

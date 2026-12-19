@@ -12,11 +12,13 @@ import { DummyController } from './game/dummy.js';
 import { BotController } from './game/bot.js';
 import { Duel } from './game/duel.js';
 import { Match } from './game/match.js';
+import { FixedStepper } from './game/stepper.js';
 import { BuildStore } from './game/buildStore.js';
 import { SettingsStore, verticalFovFromSetting } from './game/settingsStore.js';
 import { OnlineDuel } from './net/onlineDuel.js';
 import { Lobby } from './net/lobby.js';
 import { hostRoom, joinRoom } from './net/peer.js';
+import { BackgroundTicker } from './net/backgroundTicker.js';
 import { createArenaScene } from './render/scene.js';
 import { createFighterView } from './render/fighterView.js';
 import { ViewModel } from './render/viewModel.js';
@@ -34,7 +36,7 @@ const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.autoClear = false;
 document.getElementById('app').appendChild(renderer.domElement);
 
@@ -180,6 +182,7 @@ function startOnlineSession(role, remote) {
     input.consumeEvents();
     // 네트워크로 시작 신호를 받은 경우엔 브라우저가 마우스 잠금을 거부할 수 있다 → 일시정지 화면의 '계속하기'로 입장
     input.requestLock();
+    backgroundTicker.start();
     handleEvents(online.start());
   } catch (err) {
     window.__showFatal?.(err?.stack ?? String(err));
@@ -256,6 +259,7 @@ function placeAtSpawns(player, opponent) {
 }
 
 function quitToMenu() {
+  backgroundTicker.stop();
   if (lobby.state.status !== 'idle') lobby.leave();
   damageNumbers.clear();
   if (session) scene.remove(session.view.group);
@@ -273,7 +277,10 @@ function showResult() {
   mode = 'result';
   hud.setVisible(false);
   if (document.pointerLockElement) document.exitPointerLock();
-  if (online) lobby.endGame();
+  if (online) {
+    backgroundTicker.stop();
+    lobby.endGame();
+  }
 
   const reasonText = { ko: 'KO', time: '판정' };
   const ended = match.winner !== undefined;
@@ -420,14 +427,19 @@ function handleEvents(events) {
 }
 
 // ── 게임 루프 ──
-const clock = new THREE.Clock();
-const SIM_DT = 1 / CONFIG.sim.stepHz;
-const MAX_STEPS_PER_FRAME = 8;
-let accumulator = 0;
+const stepper = new FixedStepper(1 / CONFIG.sim.stepHz);
+let lastFrameAt = performance.now(); // 마지막으로 화면을 그린 시각
+let lastAdvanceAt = performance.now(); // 마지막으로 게임을 진행시킨 시각
 let eyeHeight = CONFIG.player.eyeHeight;
 
+// 온라인 대전 중 창이 가려지면 화면 갱신 대신 이 타이머가 게임을 진행시킨다
+const backgroundTicker = new BackgroundTicker(() => {
+  if (performance.now() - lastFrameAt > CONFIG.online.backgroundAfterMs) advanceGame();
+}, CONFIG.online.backgroundTickMs);
+
 function resetFrameState() {
-  accumulator = 0;
+  stepper.reset();
+  lastAdvanceAt = performance.now();
   eyeHeight = CONFIG.player.eyeHeight;
 }
 
@@ -442,35 +454,37 @@ function simulate(dt) {
   handleEvents(events);
 }
 
-function frame() {
-  requestAnimationFrame(frame);
-  const dt = Math.min(clock.getDelta(), 0.1);
-  effects.update(dt);
+/** 지난번 이후 흐른 실제 시간만큼 게임을 진행 (보통은 매 프레임, 창이 가려지면 backgroundTicker가 호출) */
+function advanceGame() {
+  const now = performance.now();
+  const elapsed = (now - lastAdvanceAt) / 1000;
+  lastAdvanceAt = now;
 
   // 온라인 대전은 상대가 계속 움직이므로 일시정지 중에도 진행한다
   const online = session?.kind === 'online';
   if (session && mode === 'playing' && (input.locked || online)) {
     if (input.locked) session.controller.look(lookOptions);
-    // 고정 간격 시뮬레이션. 히트스톱 중에는 멈춘다 (시점 회전은 계속 가능).
+    // 히트스톱 중에는 멈춘다 (시점 회전은 계속 가능).
     // 온라인에선 멈추지 않는다 — 내 쪽만 멈추면 상대와 시간이 어긋난다 (번쩍임·흔들림 연출은 그대로)
-    if (effects.frozen && !online) {
-      accumulator = 0;
-    } else {
-      accumulator += dt;
-      let steps = 0;
-      while (accumulator >= SIM_DT && steps < MAX_STEPS_PER_FRAME && !effects.frozen) {
-        simulate(SIM_DT);
-        accumulator -= SIM_DT;
-        steps++;
-      }
-      if (steps >= MAX_STEPS_PER_FRAME) accumulator = 0;
-    }
+    const options = online
+      ? { maxSteps: CONFIG.online.maxSteps }
+      : { maxSteps: CONFIG.sim.maxSteps, isFrozen: () => effects.frozen };
+    stepper.advance(elapsed, simulate, options);
   }
 
   if (resultAt !== null && performance.now() >= resultAt) {
     resultAt = null;
     showResult();
   }
+}
+
+function frame() {
+  requestAnimationFrame(frame);
+  const now = performance.now();
+  const dt = Math.min((now - lastFrameAt) / 1000, 0.1);
+  lastFrameAt = now;
+  effects.update(dt);
+  advanceGame();
 
   renderer.clear();
   if (session) renderFirstPerson(dt);
