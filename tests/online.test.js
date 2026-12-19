@@ -101,7 +101,7 @@ describe('방 코드', () => {
 });
 
 describe('메시지 검증', () => {
-  const build = { attack: 3, defense: 3, attackSpeed: 3, moveSpeed: 3, range: 3 };
+  const build = { attack: 5, defense: 5, attackSpeed: 5, moveSpeed: 5, range: 4 };
 
   it('정상 hello는 통과', () => {
     const r = parseHello(makeHello({ name: '내 빌드', build }));
@@ -120,7 +120,7 @@ describe('메시지 검증', () => {
   });
 
   it('규칙을 어긴 빌드(치트)는 거부', () => {
-    const cheat = { attack: 5, defense: 5, attackSpeed: 5, moveSpeed: 5, range: 5 };
+    const cheat = { attack: 10, defense: 10, attackSpeed: 10, moveSpeed: 10, range: 10 };
     expect(parseHello(makeHello({ name: 'a', build: cheat })).ok).toBe(false);
   });
 

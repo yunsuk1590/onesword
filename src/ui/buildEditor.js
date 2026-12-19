@@ -1,6 +1,6 @@
-// 빌드 편집 화면: 캐릭터 색 고르기, 스탯 15칸 분배, 이름 붙여 저장, 저장된 빌드 불러오기·삭제
+// 빌드 편집 화면: 캐릭터 색 고르기, 스탯 24칸 분배, 이름 붙여 저장, 저장된 빌드 불러오기·삭제
 
-import { STAT_KEYS, STAT_LABELS, buildTotal, changeStat, deriveStats, describeStat, validateBuild, defaultBuild } from '../core/stats.js';
+import { STAT_KEYS, STAT_LABELS, buildTotal, changeStat, setStat, deriveStats, describeStat, validateBuild, defaultBuild } from '../core/stats.js';
 import { DEFAULT_BUILD_NAME } from '../game/buildStore.js';
 import { CONFIG } from '../config.js';
 import { colorToHex, hexToColor } from '../core/color.js';
@@ -95,13 +95,21 @@ export class BuildEditor {
       row.innerHTML = `
         <div class="stat-name"><b>${STAT_LABELS[key]}</b><small>${STAT_HINTS[key]}</small></div>
         <button class="step" data-delta="-1" aria-label="${STAT_LABELS[key]} 내리기">−</button>
-        <div class="stat-pips">${'<span></span>'.repeat(max)}</div>
+        <div class="stat-pips" title="칸을 누르면 바로 그만큼 맞춰집니다">${'<span></span>'.repeat(max)}</div>
         <button class="step" data-delta="1" aria-label="${STAT_LABELS[key]} 올리기">+</button>
         <div class="stat-value"></div>`;
       row.querySelectorAll('.step').forEach((btn) => {
         btn.addEventListener('click', () => {
           this.build = changeStat(this.build, key, Number(btn.dataset.delta));
           this.#message('');
+          this.#render();
+        });
+      });
+      // 칸을 직접 누르면 그 칸까지 한 번에
+      row.querySelectorAll('.stat-pips span').forEach((pip, i) => {
+        pip.addEventListener('click', () => {
+          this.build = setStat(this.build, key, i + 1);
+          this.#message(this.build[key] < i + 1 ? '남은 칸이 모자라 올릴 수 있는 만큼만 올렸습니다' : '');
           this.#render();
         });
       });

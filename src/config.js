@@ -5,8 +5,8 @@ export const CONFIG = {
   // ── 캐릭터 기본 ──
   player: {
     maxHp: 100,
-    moveSpeed: 7, // m/s (이동속도 3칸)
-    damageTakenMul: 0.85, // 받는 대미지 배율 (방어력 3칸)
+    moveSpeed: 7, // m/s (이동속도 5칸)
+    damageTakenMul: 0.85, // 받는 대미지 배율 (방어력 5칸)
     jumpPower: 6, // 점프 초기 수직 속도 (m/s)
     radius: 0.4, // 충돌 원 반지름
     height: 1.8, // 캡슐 전체 높이
@@ -15,7 +15,7 @@ export const CONFIG = {
 
   // ── 전투 ──
   attack: {
-    damage: 13, // 공격력 3칸
+    damage: 13, // 공격력 5칸
     windupMs: 350, // 예비동작 (텔레그래프). 250은 반응하기에 너무 빡빡해서 상향
     activeMs: 100, // 판정 구간
     // 후딜레이. 막혔을 때 반응해서 반격하면 들어가도록 길게 잡음 (남은 550ms > 반응 ~150 + 예비동작 350).
@@ -47,27 +47,31 @@ export const CONFIG = {
     hitStopMs: 55,
   },
   // ── 스탯 커스터마이징 ──
-  // 5종 스탯에 1~5칸씩, 총 15칸을 나눈다. 3칸 = 위의 기본 수치 (모두 3칸이면 기본 캐릭터).
+  // 5종 스탯에 1~10칸씩, 총 24칸을 나눈다. 5칸 = 위의 기본 수치.
   // 표의 n번째 값 = n칸일 때의 수치.
   stats: {
-    total: 15,
+    total: 24,
     min: 1,
-    max: 5,
-    defaultLevel: 3,
+    max: 10,
+    baseLevel: 5, // 위의 기본 수치(player, attack)에 해당하는 칸
+    // 빌드를 고르지 않았을 때의 '기본형'. 24칸은 5로 나누어떨어지지 않아서 공격범위만 4칸
+    startBuild: { attack: 5, defense: 5, attackSpeed: 5, moveSpeed: 5, range: 4 },
     // 예비동작 하한선: 텔레그래프가 너무 짧아지면 반응 패링이 불가능해지고 모든 빌드가 공격속도로 몰린다
     minWindupMs: 280,
-    // 단계마다 체감이 확실히 나도록 간격을 넓게 잡았다 (사용자 피드백).
+    // 15칸 체계에서 조정해 온 1·2·3·4·5칸 값을 1·3·5·7·9칸에 놓고 사이를 채웠다.
+    // 단, 공격력·방어력·후딜레이의 6칸 이상은 조금 완만하게 — 그대로 두면 한 스탯 몰빵과 철벽형이 봇 대전 승률 80%로 압도했다.
     table: {
-      // 기본 방어(85%) 상대 확정 타수: 17 / 12 / 10 / 7 / 6
-      // 높은 단계를 더 많이 깎음 → 단계 차이는 유지하면서 저공격 빌드가 덜 불리하도록
-      attack: { damage: [7, 10, 13, 17, 21] },
-      defense: { damageTakenMul: [1.2, 1.0, 0.85, 0.72, 0.6] },
+      attack: { damage: [7, 8.5, 10, 11.5, 13, 14.5, 16, 17.5, 19, 20.5] },
+      defense: { damageTakenMul: [1.2, 1.1, 1.0, 0.92, 0.85, 0.79, 0.74, 0.69, 0.64, 0.6] },
       // 공격속도는 주로 후딜레이를 줄인다 (막혀도 덜 위험). 예비동작은 조금만.
-      // 막혔을 때 남는 시간(판정 100 + 후딜): 750 / 650 / 550 / 450 / 360
-      //   → 1~3칸은 막히면 반격당하고, 5칸은 막혀도 거의 안전 (반격엔 반응 ~150 + 예비동작 350 = 500 필요)
-      attackSpeed: { windupMs: [420, 385, 350, 315, 285], recoveryMs: [650, 550, 450, 350, 260] },
-      moveSpeed: { moveSpeed: [4.8, 5.8, 7, 8.6, 10.2] },
-      range: { range: [1.7, 1.95, 2.2, 2.5, 2.85] },
+      // 막혔을 때 남는 시간 = 판정 100 + 후딜. 상대가 반격하려면 반응 ~150 + 예비동작 350 = 500 필요
+      //   → 6칸까지는 막히면 반격당하고(남는 시간 500 이상), 7칸부터 안전해지기 시작해 9~10칸은 거의 안전
+      attackSpeed: {
+        windupMs: [420, 402, 385, 367, 350, 332, 315, 300, 285, 280],
+        recoveryMs: [650, 600, 550, 500, 450, 400, 355, 315, 275, 240],
+      },
+      moveSpeed: { moveSpeed: [4.8, 5.3, 5.8, 6.4, 7, 7.8, 8.6, 9.4, 10.2, 11] },
+      range: { range: [1.7, 1.82, 1.95, 2.07, 2.2, 2.35, 2.5, 2.67, 2.85, 3] },
     },
   },
 
@@ -160,13 +164,13 @@ export const CONFIG = {
     // 등 뒤 돌기: 시도 확률 = 난이도별 flankChance × (내 이동속도 / 기본 이동속도)²  → 빠른 빌드일수록 자주
     flankTimeoutMs: 1800, // 방어 중인 상대 등 뒤를 노릴 때, 이 시간 안에 못 잡으면 포기
     flankMaxChance: 0.6, // 상대 예비동작을 보고 옆으로 돌아 피할 확률의 상한
-    // 봇 빌드 프리셋 (각 15칸)
+    // 봇 빌드 프리셋 (각 24칸)
     builds: {
-      balanced: { label: '균형형', stats: { attack: 3, defense: 3, attackSpeed: 3, moveSpeed: 3, range: 3 } },
-      tyrant: { label: '폭군형', stats: { attack: 5, defense: 3, attackSpeed: 1, moveSpeed: 3, range: 3 } },
-      spiro: { label: '스피로형', stats: { attack: 2, defense: 3, attackSpeed: 4, moveSpeed: 5, range: 1 } },
-      lancer: { label: '장검형', stats: { attack: 3, defense: 2, attackSpeed: 2, moveSpeed: 3, range: 5 } },
-      fortress: { label: '철벽형', stats: { attack: 2, defense: 5, attackSpeed: 3, moveSpeed: 2, range: 3 } },
+      balanced: { label: '균형형', stats: { attack: 5, defense: 5, attackSpeed: 5, moveSpeed: 5, range: 4 } },
+      tyrant: { label: '폭군형', stats: { attack: 9, defense: 4, attackSpeed: 2, moveSpeed: 5, range: 4 } },
+      spiro: { label: '스피로형', stats: { attack: 5, defense: 4, attackSpeed: 7, moveSpeed: 7, range: 1 } },
+      lancer: { label: '장검형', stats: { attack: 5, defense: 3, attackSpeed: 4, moveSpeed: 4, range: 8 } },
+      fortress: { label: '철벽형', stats: { attack: 3, defense: 9, attackSpeed: 5, moveSpeed: 3, range: 4 } },
     },
     difficulties: {
       // reactionMs: 상대 움직임을 보고 행동하기까지 (± jitter). 예비동작(350ms)보다 느리면 반응 방어 불가
@@ -220,7 +224,7 @@ export const CONFIG = {
 
   // ── 온라인 대전 (P2P, PeerJS) ──
   online: {
-    protocolVersion: 1, // 서로 다른 버전끼리는 접속을 막는다
+    protocolVersion: 2, // 서로 다른 버전끼리는 접속을 막는다
     peerPrefix: 'onesword-v1-', // PeerJS 공개 서버에서 다른 서비스와 겹치지 않도록 붙이는 접두어
     codeLength: 6,
     codeAlphabet: 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', // 헷갈리는 글자(I, O, 0, 1) 제외

@@ -13,7 +13,7 @@ function fakeStorage(initial = {}) {
   };
 }
 
-const tyrant = { attack: 5, defense: 4, attackSpeed: 1, moveSpeed: 2, range: 3 };
+const tyrant = { attack: 9, defense: 4, attackSpeed: 2, moveSpeed: 5, range: 4 };
 
 describe('BuildStore', () => {
   it('저장된 게 없으면 현재 빌드는 기본형', () => {
@@ -71,13 +71,32 @@ describe('BuildStore', () => {
     const raw = JSON.stringify({
       builds: [
         { name: '정상', stats: tyrant },
-        { name: '치트', stats: { attack: 5, defense: 5, attackSpeed: 5, moveSpeed: 5, range: 5 } },
+        { name: '치트', stats: { attack: 10, defense: 10, attackSpeed: 10, moveSpeed: 10, range: 10 } },
       ],
       current: '치트',
     });
     const store = new BuildStore(fakeStorage({ 'onesword.builds.v1': raw }));
     expect(store.list().map((b) => b.name)).toEqual(['정상']);
     expect(store.getCurrent().name).toBe(DEFAULT_BUILD_NAME);
+  });
+
+  it('15칸 시절에 저장한 빌드는 24칸으로 옮겨지고, 선택도 유지된다', () => {
+    const raw = JSON.stringify({
+      builds: [
+        { name: '옛 폭군', stats: { attack: 5, defense: 4, attackSpeed: 1, moveSpeed: 2, range: 3 } },
+        { name: '새 빌드', stats: tyrant },
+      ],
+      current: '옛 폭군',
+      color: 0x3cbf3c,
+    });
+    const storage = fakeStorage({ 'onesword.builds.v1': raw });
+    const store = new BuildStore(storage);
+    expect(store.getCurrent()).toEqual({ name: '옛 폭군', stats: { attack: 8, defense: 7, attackSpeed: 1, moveSpeed: 3, range: 5 } });
+    expect(store.list()[1].stats).toEqual(tyrant);
+    // 다른 걸 저장해도 옮긴 결과가 한 번 더 바뀌지 않는다
+    store.save('A', tyrant);
+    expect(new BuildStore(storage).getCurrent().stats.attack).toBe(8);
+    expect(store.getColor()).toBe(0x3cbf3c);
   });
 
   it('저장소를 쓸 수 없으면 저장 실패를 알린다', () => {

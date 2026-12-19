@@ -104,8 +104,8 @@ describe('BotController', () => {
   it('이동속도가 빠른 봇일수록 방어만 하는 상대의 등 뒤를 더 많이 잡는다', () => {
     /** 계속 방어 자세로 버티며 천천히(2 rad/s) 봇 쪽으로 도는 상대를 60초 동안 상대한다 */
     function backAttacks(moveSpeedLevel, seed) {
-      const rest = 15 - 3 - 3 - 3 - moveSpeedLevel; // 나머지 칸은 방어력에
-      const stats = deriveStats({ attack: 3, defense: rest, attackSpeed: 3, moveSpeed: moveSpeedLevel, range: 3 });
+      const rest = 24 - 4 - 4 - 4 - moveSpeedLevel; // 나머지 칸은 방어력에
+      const stats = deriveStats({ attack: 4, defense: rest, attackSpeed: 4, moveSpeed: moveSpeedLevel, range: 4 });
       const turtle = new Fighter({ x: 0, z: 0, yaw: 0 });
       const botFighter = new Fighter({ x: 0, z: -1.8, yaw: Math.PI, stats });
       const bot = new BotController(botFighter, 'hard', seededRandom(seed));
@@ -128,8 +128,8 @@ describe('BotController', () => {
     let slow = 0;
     let fast = 0;
     for (const seed of [1, 2, 3]) {
-      slow += backAttacks(1, seed);
-      fast += backAttacks(5, seed);
+      slow += backAttacks(2, seed);
+      fast += backAttacks(10, seed);
     }
     expect(fast).toBeGreaterThan(0);
     expect(fast).toBeGreaterThan(slow * 2);

@@ -211,8 +211,8 @@ describe('Duel 통합', () => {
   });
 
   it('공격속도 1칸(가장 느린 빌드)도 패링 후 400ms 늦게 반격하면 들어간다', () => {
-    const slow = deriveStats({ attack: 5, defense: 4, attackSpeed: 1, moveSpeed: 2, range: 3 });
-    const fast = deriveStats({ attack: 1, defense: 2, attackSpeed: 5, moveSpeed: 5, range: 2 });
+    const slow = deriveStats({ attack: 10, defense: 6, attackSpeed: 1, moveSpeed: 2, range: 5 });
+    const fast = deriveStats({ attack: 1, defense: 2, attackSpeed: 10, moveSpeed: 8, range: 3 });
     // 패링하는 쪽이 느린 빌드, 공격하는 쪽이 빠른 빌드 (가장 불리한 조합)
     const a = new Fighter({ x: 0, z: 0, yaw: 0, stats: fast });
     const b = new Fighter({ x: 0, z: -1.6, yaw: Math.PI, stats: slow });

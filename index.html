@@ -177,7 +177,7 @@
       .color-dot { width: 14px; height: 14px; border: 2px solid #000; outline: 1px solid #5a6275; }
       #build-points { font-weight: 800; color: #ff9a4a; }
       #build-points.done { color: #5be38a; }
-      #build-rows { display: flex; flex-direction: column; gap: 8px; width: min(620px, 100%); }
+      #build-rows { display: flex; flex-direction: column; gap: 8px; width: min(700px, 100%); }
       .stat-row {
         display: grid;
         grid-template-columns: minmax(120px, 1fr) auto auto auto minmax(120px, 1fr);
@@ -192,8 +192,9 @@
       .stat-name small { color: #8a93a6; font-size: 11px; }
       .stat-row .step { min-width: 0; width: 34px; height: 34px; padding: 0; font-size: 18px; }
       .stat-row .step:disabled { opacity: 0.3; cursor: default; transform: none; }
-      .stat-pips { display: flex; gap: 4px; }
-      .stat-pips span { width: 18px; height: 14px; background: #2a3040; border: 1px solid #4a5265; }
+      .stat-pips { display: flex; gap: 3px; }
+      .stat-pips span { width: 16px; height: 20px; background: #2a3040; border: 1px solid #4a5265; cursor: pointer; }
+      .stat-pips span:hover { border-color: #f0d36a; }
       .stat-pips span.on { background: #f0d36a; border-color: #f0d36a; }
       .stat-value { font-size: 13px; color: #cfd5e2; font-variant-numeric: tabular-nums; }
       #build-msg { min-height: 1.4em; margin: 0; font-size: 13px; color: #5be38a; }
@@ -206,7 +207,9 @@
       button.link:hover { background: #2a3040; transform: none; }
       button.link.danger { color: #ff8a7a; }
       @media (max-width: 560px) {
-        .stat-row { grid-template-columns: 1fr auto auto auto; }
+        .stat-row { grid-template-columns: auto 1fr auto; }
+        .stat-name { grid-column: 1 / -1; }
+        .stat-pips { justify-content: center; }
         .stat-value { grid-column: 1 / -1; }
       }
 
@@ -547,7 +550,7 @@
     <!-- 빌드 편집 -->
     <div id="menu-builds" class="screen hidden">
       <h1>빌드 편집</h1>
-      <p class="sub">5가지 스탯에 1~5칸씩, 총 15칸을 나누세요. 3칸이 기본 수치입니다.</p>
+      <p class="sub">5가지 스탯에 1~10칸씩, 총 24칸을 나누세요. 칸을 바로 눌러도 됩니다.</p>
       <p class="section-label">캐릭터 색</p>
       <div id="color-row">
         <label class="swatch custom" title="직접 고르기">+<input id="color-custom" type="color" aria-label="색 직접 고르기" /></label>
@@ -559,7 +562,7 @@
       <div class="btn-row">
         <button class="primary" id="build-use">저장하고 사용</button>
         <button id="build-save">저장만</button>
-        <button id="build-reset">모두 3칸으로</button>
+        <button id="build-reset">기본형으로</button>
         <button id="build-back">뒤로</button>
       </div>
       <p class="section-label">저장된 빌드 (공격력·방어력·공격속도·이동속도·공격범위)</p>

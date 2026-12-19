@@ -1,7 +1,7 @@
 // 빌드 저장/불러오기 (localStorage)
 // 저장소가 막혀 있거나(시크릿 모드 등) 데이터가 깨져 있어도 게임은 기본 빌드로 계속 동작한다.
 
-import { defaultBuild, validateBuild, STAT_KEYS } from '../core/stats.js';
+import { defaultBuild, validateBuild, convertLegacyBuild, STAT_KEYS } from '../core/stats.js';
 import { isValidColor } from '../core/color.js';
 import { CONFIG } from '../config.js';
 
@@ -79,7 +79,7 @@ export class BuildStore {
       if (!raw) return { builds: [], current: null, color: null };
       const parsed = JSON.parse(raw);
       const builds = Array.isArray(parsed.builds)
-        ? parsed.builds.filter((b) => typeof b?.name === 'string' && validateBuild(b.stats).length === 0)
+        ? parsed.builds.map(upgrade).filter((b) => typeof b?.name === 'string' && validateBuild(b.stats).length === 0)
         : [];
       return {
         builds,
@@ -99,6 +99,12 @@ export class BuildStore {
       return false;
     }
   }
+}
+
+/** 15칸 체계에서 저장한 빌드면 24칸 체계로 옮긴다 */
+function upgrade(b) {
+  const converted = convertLegacyBuild(b?.stats);
+  return converted ? { ...b, stats: converted } : b;
 }
 
 function pickStats(stats) {

@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { Lobby } from '../src/net/lobby.js';
 
-const build = { attack: 3, defense: 3, attackSpeed: 3, moveSpeed: 3, range: 3 };
+const build = { attack: 5, defense: 5, attackSpeed: 5, moveSpeed: 5, range: 4 };
 
 /** 메모리 안에서 방 코드로 두 로비를 잇는 가짜 네트워크. flush()를 불러야 메시지가 배달된다. */
 function fakeNet() {
@@ -165,7 +165,7 @@ describe('Lobby', () => {
   });
 
   it('규칙을 어긴 빌드로 접속하면 거부한다', () => {
-    const cheat = { attack: 5, defense: 5, attackSpeed: 5, moveSpeed: 5, range: 5 };
+    const cheat = { attack: 10, defense: 10, attackSpeed: 10, moveSpeed: 10, range: 10 };
     const { fake, host, guest } = setup({ guestBuild: cheat });
     host.host();
     fake.flush();
